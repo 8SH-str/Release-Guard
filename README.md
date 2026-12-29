@@ -1,2 +1,24 @@
-# Release-Guard
-Offline release readiness checks for Codex · 发布前检查项目文件、疑似凭据和测试覆盖线索，支持脱敏 JSON 报告。
+# Release Guard
+
+发布前检查工作目录，定位容易遗漏的文件和疑似凭据。Python 3.9+，无第三方依赖。Git 用于检查工作区状态。
+
+## 快速使用
+
+在解压后的项目根目录运行以下命令。Windows 可用 py 替代 python。
+
+```sh
+python check.py . --json
+python -B -m unittest discover -v
+```
+
+把点替换为待检查的目录即可。作为 Codex Skill 使用时，将含 SKILL.md 的项目目录更名为 release-guard再复制到个人技能目录，例如 ~/.agents/skills/，然后在新会话中输入「用 $release-guard 检查当前项目，并列出发布前需要解决的问题」。
+
+## 结果
+
+- 退出码 0 表示未命中阻断规则，仍需查看警告。1 表示有阻断项。2 表示参数或目录访问出错。
+- 发现疑似密钥时只显示路径和行号。支持部分 GitHub 令牌、AWS 访问密钥 ID 和私钥文件头。真实凭据泄露后应立即撤销并更换。
+- 检查 README、许可证文件、常见测试文件名、Git 状态和环境配置文件。即使文件被 Git 忽略也可能提示，需要核实它是否进入发布包。
+- 使用 JSON 查看跳过的目录和文件。跳过符号链接、含空字节的文件、大于 2 MiB 的文件及部分依赖目录。仅读取当前目录树，不检查提交历史或压缩包内部。
+- 脚本不会运行项目测试、改写文件或上传数据。只对可信项目运行 Git 状态查询。测试文件数量不能证明测试通过。
+
+示例：如果 .env 被报告为 review_env_file，先核对发布清单，确认配置未随包发布。保留脱敏的 .env.example，重新运行检查。
